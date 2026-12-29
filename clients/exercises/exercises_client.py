@@ -1,125 +1,110 @@
-from typing import TypedDict
-
 from httpx import Response
 
 from clients.api_client import APIClient
+from clients.exercises.exercises_schema import (
+    CreateExerciseRequestSchema,
+    CreateExerciseResponseSchema,
+    UpdateExerciseRequestSchema,
+    UpdateExerciseResponseSchema,
+    GetExerciseResponseSchema,
+    GetExercisesQuerySchema,
+    GetExercisesResponseSchema
+)
 from clients.private_http_builder import (
-    AuthenticationUserDict,
+    AuthenticationUserSchema,
     get_private_http_client
 )
 
 
-class Exercise(TypedDict):
-    id: str
-    title: str
-    courseId: str
-    maxScore: int
-    minScore: int
-    orderIndex: int
-    description: str
-    estimatedTime: str
-
-
-class GetExercisesQueryDict(TypedDict):
-    courseId: str
-
-
-class CreateExerciseRequestDict(TypedDict):
-    title: str
-    courseId: str
-    maxScore: int
-    minScore: int
-    orderIndex: int
-    description: str
-    estimatedTime: str
-
-
-class UpdateExerciseRequestDict(TypedDict, total=False):
-    title: str
-    maxScore: int
-    minScore: int
-    orderIndex: int
-    description: str
-    estimatedTime: str
-
-
-class GetExerciseResponseDict(TypedDict):
-    exercise: Exercise
-
-
-class GetExercisesResponseDict(TypedDict):
-    exercises: list[Exercise]
-
-
-class CreateExerciseResponseDict(TypedDict):
-    exercise: Exercise
-
-
-class UpdateExerciseResponseDict(TypedDict):
-    exercise: Exercise
-
 class ExercisesClient(APIClient):
-    """Клиент для работы с API заданий."""
+    """Клиент для работы с /api/v1/exercises."""
+
+    def get_exercises_api(
+        self, query: GetExercisesQuerySchema
+    ) -> Response:
+        """Получает список заданий."""
+
+        return self.get(
+            "/api/v1/exercises",
+            params=query.model_dump(by_alias=True)
+        )
 
     def get_exercise_api(self, exercise_id: str) -> Response:
         """Получает задание по идентификатору."""
+
         return self.get(f"/api/v1/exercises/{exercise_id}")
 
-    def get_exercises_api(self, query: GetExercisesQueryDict) -> Response:
-        """Получает список заданий курса."""
-        return self.get("/api/v1/exercises", params=query)
-
     def create_exercise_api(
-        self, request: CreateExerciseRequestDict
+        self, request: CreateExerciseRequestSchema
     ) -> Response:
-        """Создаёт новое задание."""
-        return self.post("/api/v1/exercises", json=request)
+        """Создаёт задание."""
+
+        return self.post(
+            "/api/v1/exercises",
+            json=request.model_dump(by_alias=True)
+        )
 
     def update_exercise_api(
-        self, exercise_id: str, request: UpdateExerciseRequestDict
+        self,
+        exercise_id: str,
+        request: UpdateExerciseRequestSchema
     ) -> Response:
-        """Обновляет существующее задание."""
+        """Обновляет задание."""
+
         return self.patch(
             f"/api/v1/exercises/{exercise_id}",
-            json=request
+            json=request.model_dump(
+                by_alias=True,
+                exclude_unset=True
+            )
         )
 
     def delete_exercise_api(self, exercise_id: str) -> Response:
-        """Удаляет задание по идентификатору."""
+        """Удаляет задание."""
+
         return self.delete(f"/api/v1/exercises/{exercise_id}")
+
+    def get_exercises(
+        self, query: GetExercisesQuerySchema
+    ) -> GetExercisesResponseSchema:
+
+        response = self.get_exercises_api(query)
+        return GetExercisesResponseSchema.model_validate_json(
+            response.text
+        )
 
     def get_exercise(
         self, exercise_id: str
-    ) -> GetExerciseResponseDict:
-        """Возвращает данные задания."""
-        response = self.get_exercise_api(exercise_id)
-        return response.json()
+    ) -> GetExerciseResponseSchema:
 
-    def get_exercises(
-        self, query: GetExercisesQueryDict
-    ) -> GetExercisesResponseDict:
-        """Возвращает список заданий курса."""
-        response = self.get_exercises_api(query)
-        return response.json()
+        response = self.get_exercise_api(exercise_id)
+        return GetExerciseResponseSchema.model_validate_json(
+            response.text
+        )
 
     def create_exercise(
-        self, request: CreateExerciseRequestDict
-    ) -> CreateExerciseResponseDict:
-        """Создаёт задание и возвращает его данные."""
+        self, request: CreateExerciseRequestSchema
+    ) -> CreateExerciseResponseSchema:
+
         response = self.create_exercise_api(request)
-        return response.json()
+        return CreateExerciseResponseSchema.model_validate_json(
+            response.text
+        )
 
     def update_exercise(
-        self, exercise_id: str, request: UpdateExerciseRequestDict
-    ) -> UpdateExerciseResponseDict:
-        """Обновляет задание и возвращает его данные."""
+        self,
+        exercise_id: str,
+        request: UpdateExerciseRequestSchema
+    ) -> UpdateExerciseResponseSchema:
+
         response = self.update_exercise_api(exercise_id, request)
-        return response.json()
+        return UpdateExerciseResponseSchema.model_validate_json(
+            response.text
+        )
+
 
 def get_exercises_client(
-    user: AuthenticationUserDict
+    user: AuthenticationUserSchema
 ) -> ExercisesClient:
-    """Создаёт авторизованный клиент для работы с заданиями."""
-    return ExercisesClient(
-        client=get_private_http_client(user)
-    )
+
+    return ExercisesClient(client=get_private_http_client(user))
