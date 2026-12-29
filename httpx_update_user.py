@@ -1,6 +1,6 @@
 import httpx
 
-from tools.fakers import get_random_email
+from tools.fakers import fake
 
 BASE_URL = "http://127.0.0.1:8000"
 CREATE_ENDPOINT = "/api/v1/users"
@@ -14,7 +14,7 @@ MIDDLE_NAME = "string"
 
 
 def create_user(client: httpx.Client) -> tuple[str, str]:
-    email = get_random_email()
+    email = fake.email()
     response = client.post(
         CREATE_ENDPOINT,
         json={
@@ -45,7 +45,7 @@ def update_user(client: httpx.Client, user_id: str, access_token: str) -> httpx.
         UPDATE_ENDPOINT.format(user_id=user_id),
         headers={"Authorization": f"Bearer {access_token}"},
         json={
-            "email": get_random_email(),
+            "email": fake.email(),
             "lastName": LAST_NAME,
             "firstName": FIRST_NAME,
             "middleName": MIDDLE_NAME,
